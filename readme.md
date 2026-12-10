@@ -1,139 +1,107 @@
-# Introduction
+# Raspberry Pi container workloads
 
-I have a Raspberry Pi lying around which is currently not being used anymore, so I figured I could as well use it to experiment a little bit with Kubernetes.
-Therefore I've decided to install k3s on it.
-In this document, you can find the steps I took to install k3s on the Raspberry Pi.
+This guide describes two ways to prepare a Raspberry Pi to run container
+workloads:
 
-## Preparing the Raspberry PI
+- [k3s](k3s.md): install a lightweight Kubernetes distribution and run Pi-hole.
+- [Docker Compose](docker-compose.md): install a single-host container setup
+  and run Pi-hole.
 
-I have prepared a SD card with the Raspberry Pi Imager.  All steps for this can be found on [Tom's hardware](https://www.tomshardware.com/how-to/set-up-raspberry-pi).
+## Which approach should I choose?
 
-Once an OS has been installed on the Raspberry Pi, you should be able to connect to it via ssh:
+- **Docker Compose** is a good starting point for a single Pi running a few
+  services. It is simpler to operate and generally has less overhead, making
+  it a better fit for an older Pi with limited memory. Check that the OS, CPU
+  architecture and container images are supported; not every older Pi is
+  supported by current Docker packages.
+- **k3s** is useful if you want to learn Kubernetes, use its deployment and
+  service features, or manage workloads across multiple nodes. It has more
+  operational and resource overhead. A single-node installation is also
+  possible, but it does not provide high availability. The
+  [k3s requirements](https://docs.k3s.io/installation/requirements) list
+  2 CPU cores and 2 GB RAM as the server minimum, excluding workloads.
 
+Choose based on your hardware, workload and whether you need Kubernetes.
+
+## Prepare the Raspberry Pi
+
+Install Raspberry Pi OS on an SD card using Raspberry Pi Imager. See the
+[Raspberry Pi setup guide](https://www.tomshardware.com/how-to/set-up-raspberry-pi).
+Enable SSH and connect to the Pi:
+
+```bash
+ssh <username>@<pi-ip>
 ```
-ssh <username>@<ip>
-```
 
-To verify what OS the Pi is running, execute this command:
+Check the operating system and architecture:
 
 ```bash
 cat /etc/os-release
+dpkg --print-architecture
 ```
 
-## Additional configuration
+Give the Pi a stable LAN IP address, preferably by reserving its DHCP lease in
+your router. With a reservation, the Pi continues to use DHCP and the router
+assigns it the same address; no static configuration on the Pi is needed. Use
+that address in the examples below.
 
-### Assign a static IP 
+### Optional: static address using dhcpcd
 
-> Note: in hindsight, it is better to not do that and work with DHCP lease reservations to get a fixed IP.
+Skip this section if you have configured a DHCP reservation. If a reservation
+is not available, you can configure a static address on the Pi instead. The
+following instructions apply only if your installation uses `dhcpcd` rather
+than NetworkManager to manage the network. Add these settings to
+`/etc/dhcpcd.conf`:
 
-I've decided to give the Raspberry Pi a static IP.  That will make it easier to ssh to it.
-
-To do this, add these lines to the `/etc/dhcpcd.conf` file:
-
-```
+```text
 hostname raspberrypi
 
 interface eth0
-static ip_address=<ip>/24
-static routers=<your-router-ip>
-static domain_name_servers=<your-router-ip> 8.8.8.8
+static ip_address=<pi-ip>/24
+static routers=<router-ip>
+static domain_name_servers=<router-ip> 8.8.8.8
 ```
 
-Enable dhcpcd after this has been done:
+Adjust the interface and subnet to your network. Choose an address outside the
+router's DHCP allocation pool, and do not run two network managers on the same
+interface. If necessary, install `dhcpcd5`, enable `dhcpcd` and reboot:
 
-```
-sudo systemctl enable --now dhcpcd
-```
-
-If dhcpcd is not installed, install it:
-
-```
+```bash
 sudo apt update
 sudo apt install dhcpcd5
+sudo systemctl enable --now dhcpcd
+sudo reboot
 ```
 
-After you've done that, do not forget to add the IP you've choosen to the DHCP address reservation list in your router. 
+Once the Pi is prepared, follow either the [k3s guide](k3s.md) or the
+[Docker Compose guide](docker-compose.md).
 
-The changes only have effect after rebooting the Raspberry Pi.
+## Pi-hole example prerequisites
 
-## Installing K3s
+Each platform guide includes an example of running Pi-hole. Choose one: both
+configurations need TCP and UDP port 53 and web port 8080 on the Pi, so they
+cannot run together as written. They use separate storage; switching does not
+automatically migrate Pi-hole settings.
 
-Some prerequisites for installing k3s on a Raspberry Pi can be found [here](https://docs.k3s.io/advanced#raspberry-pi).
-If you modify the `/boot/cmdline.txt` file, reboot before installing k3s.
+Make sure those ports are available on the Pi; for example, inspect listeners
+with `sudo ss -lntup`. Do not expose the DNS service to the public internet.
+Obtain this repository on the Pi, then run the example commands from its root:
 
-Quickstart guide for installing k3s can be found [here](https://docs.k3s.io/quick-start)
-
-## Install k3s
-
-Execute the command below; this will execute the k3s installation script that is available. 
-
-```
-curl -sfL https://get.k3s.io | sh -s - --write-kubeconfig-mode 644
-```
-
-Customizations via commandline arguments are possible (see documentation).
-Note that it is not recommended to use `docker` as the container runtime in k3s, as this can give issues, especially on ARM64 installations.
-
-When a warning is given during installation whic says something like this:
->  Failed to find memory cgroup, you may need to add "cgroup_memory=1 cgroup_enable=memory" to your linux cmdline (/boot/cmdline.txt on a Raspberry Pi)
-
-The installation will probably fail.  These 2 flags must be added to the `cmdline.txt` file.  Afterwards, reboot the raspberry pi.
-
-Once installation has finished, execute this command to verify if k3s is running
-
-```
-kubectl get node
+```bash
+git clone https://github.com/fgheysels/pi_containerworkloads.git
+cd pi_containerworkloads
 ```
 
-When k3s is not running, verify the logs:
-```
-journalctl -u k3s.service
-```
+## Verify Pi-hole DNS
 
-## Install pi-hole
+After deploying Pi-hole, query it directly from another device on the LAN:
 
-See the `deployment.yaml` in the ´./pihole´ folder in this repo.  This deployment installs pihole on a single-node k3s (runs on 1 raspberry pi)
-
-The deployment has a volume-mount to `/srv/pihole`.  This folder must exist before executing the deployment.
-Create the folder and assign the correct owner:
-
-```
-sudo mkdir /srv/pihole
-chown -R 1000:1000 /srv/pihole
+```bash
+nslookup example.com <pi-ip>
 ```
 
-Since other services might also be running in the k3s cluster that have claimed port 80 already, I have specified a `NodePort` which exposes pihole-web on port `30080`. (See the `deployment.yaml`).
-
-> Before installing the pihole deployment, make sure that the hostname is correctly set in the `nodeAffinity` property of the `persistent volume` definition.  (default value is `raspberrypi`)
-
-Install it by executing the following command:
-
-```
-kubectl apply -f deployment.yaml -n pihole
-```
-
-Verify if pihole is used for name-resolving:
-```
-nslookup google.com
-```
-The IP of pihole should be displayed as the DNS server.
-
-
-Change the password of the pihole webadmin tool by logging in into the container and set the password:
-
-```
-kubectl get pods -n pihole
-kubectl exec -n pihole -it <podname> -- bash
-```
-
-Now, you have a prompt in the container.  Execute this command:
-
-```
-pihole setpassword
-```
-
-Navigate to to see the dashboard.
-
-```
-http://<raspberry-ip>:8080/admin
-```
+The response should identify the Pi's address as the DNS server and return an
+answer. To use Pi-hole normally, configure your router's DHCP settings or
+individual clients to use the Pi's LAN IP as their DNS server, then renew the
+clients' DHCP leases. Check any IPv6 DNS settings as well: clients using a
+different DNS server may bypass Pi-hole.

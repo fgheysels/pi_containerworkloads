@@ -63,10 +63,8 @@ spec:
           env:
             - name: TZ
               value: "UTC"
-            - name: WEBPASSWORD
-              value: "pihole" # Set a strong password
-            - name: DNSMASQ_LISTENING
-              value: "all"
+            - name: FTLCONF_dns_listeningMode
+              value: "ALL"
             - name: FTLCONF_webserver_port
               value: "8080"
             - name: FTLCONF_misc_privacylevel
