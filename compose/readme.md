@@ -1,6 +1,6 @@
 # Docker Compose on Raspberry Pi
 
-First, [prepare the Raspberry Pi](readme.md#prepare-the-raspberry-pi).
+First, [prepare the Raspberry Pi](../readme.md#prepare-the-raspberry-pi).
 
 ## Install Docker Engine and Compose
 
@@ -53,15 +53,15 @@ before enabling it.
 
 ## Example: Pi-hole with Docker Compose
 
-First, follow the [Pi-hole example prerequisites](readme.md#pi-hole-example-prerequisites).
+First, follow the [Pi-hole example prerequisites](../readme.md#pi-hole-example-prerequisites).
 The commands below assume you are in the repository root.
 
-Start the [Compose configuration](pihole/compose.yaml):
+Start the [Compose configuration](compose.yaml):
 
 ```bash
-sudo docker compose -f pihole/compose.yaml up -d
-sudo docker compose -f pihole/compose.yaml ps
-sudo docker compose -f pihole/compose.yaml logs pihole
+sudo docker compose -f compose/compose.yaml up -d
+sudo docker compose -f compose/compose.yaml ps
+sudo docker compose -f compose/compose.yaml logs pihole
 ```
 
 The configuration publishes DNS on TCP/UDP port 53 and the web interface at
@@ -74,7 +74,7 @@ optional configurations and timezone settings.
 Set a strong web password interactively:
 
 ```bash
-sudo docker compose -f pihole/compose.yaml exec pihole pihole setpassword
+sudo docker compose -f compose/compose.yaml exec pihole pihole setpassword
 ```
 
 Pi-hole may generate an initial password and print it in the container logs;
@@ -83,8 +83,8 @@ review Pi-hole's release notes before updating. To update the image and recreate
 the container while keeping the named volume:
 
 ```bash
-sudo docker compose -f pihole/compose.yaml pull
-sudo docker compose -f pihole/compose.yaml up -d
+sudo docker compose -f compose/compose.yaml pull
+sudo docker compose -f compose/compose.yaml up -d
 ```
 
-Finally, [verify Pi-hole DNS](readme.md#verify-pi-hole-dns).
+Finally, [verify Pi-hole DNS](../readme.md#verify-pi-hole-dns).

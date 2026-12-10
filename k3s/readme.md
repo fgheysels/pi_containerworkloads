@@ -1,6 +1,6 @@
 # k3s on Raspberry Pi
 
-First, [prepare the Raspberry Pi](readme.md#prepare-the-raspberry-pi).
+First, [prepare the Raspberry Pi](../readme.md#prepare-the-raspberry-pi).
 
 ## Install k3s
 
@@ -28,10 +28,10 @@ sudo journalctl -u k3s.service
 
 ## Example: Pi-hole on k3s
 
-First, follow the [Pi-hole example prerequisites](readme.md#pi-hole-example-prerequisites).
+First, follow the [Pi-hole example prerequisites](../readme.md#pi-hole-example-prerequisites).
 The commands below assume you are in the repository root.
 
-The [k3s deployment](pihole/deployment.yaml) is intended for a single-node
+The [k3s deployment](pihole.yaml) is intended for a single-node
 cluster. Before applying it:
 
 1. Set the persistent volume's `kubernetes.io/hostname` value to the node name
@@ -46,7 +46,7 @@ cluster. Before applying it:
 Apply the manifest and check the deployment:
 
 ```bash
-kubectl apply -f pihole/deployment.yaml
+kubectl apply -f k3s/pihole.yaml
 kubectl rollout status deployment/pihole -n pihole
 ```
 
@@ -65,4 +65,4 @@ restrict access to those logs. Existing installations using the old
 `WEBPASSWORD` environment variable should set a strong password after applying
 the updated manifest and verify their login.
 
-Finally, [verify Pi-hole DNS](readme.md#verify-pi-hole-dns).
+Finally, [verify Pi-hole DNS](../readme.md#verify-pi-hole-dns).

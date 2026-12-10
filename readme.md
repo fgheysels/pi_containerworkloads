@@ -3,8 +3,8 @@
 This guide describes two ways to prepare a Raspberry Pi to run container
 workloads:
 
-- [k3s](k3s.md): install a lightweight Kubernetes distribution and run Pi-hole.
-- [Docker Compose](docker-compose.md): install a single-host container setup
+- [k3s](k3s/readme.md): install a lightweight Kubernetes distribution and run Pi-hole.
+- [Docker Compose](compose/readme.md): install a single-host container setup
   and run Pi-hole.
 
 ## Which approach should I choose?
@@ -73,8 +73,8 @@ sudo systemctl enable --now dhcpcd
 sudo reboot
 ```
 
-Once the Pi is prepared, follow either the [k3s guide](k3s.md) or the
-[Docker Compose guide](docker-compose.md).
+Once the Pi is prepared, follow either the [k3s guide](k3s/readme.md) or the
+[Docker Compose guide](compose/readme.md).
 
 ## Pi-hole example prerequisites
 
